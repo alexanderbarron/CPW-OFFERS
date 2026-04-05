@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CPW Offers">
+<meta name="theme-color" content="#1A1714">
+<title>CPW Offer Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{--ink:#1A1714;--cream:#F5F3EF;--mid:#6B6257;--border:#E2DDD6;--green:#2D6A4F;--gl:#EAF3E8;--gb:#9DC8AD;--blue:#1D4E89;--bl:#EAF0FB;--bb:#9AB8E0;--red:#9B1D1D;--rl:#FDEAEA;--white:#fff;--r:12px;--rs:8px;}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;}
+  .header{background:var(--ink);color:var(--cream);padding:16px 20px 14px;position:sticky;top:0;z-index:10;}
+  .header-top{display:flex;justify-content:space-between;align-items:center;}
+  .brand{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;opacity:0.5;}
+  .app-title{font-size:18px;font-weight:600;letter-spacing:-0.3px;}
+  .key-btn{background:rgba(255,255,255,0.12);border:none;color:var(--cream);font-size:12px;padding:6px 12px;border-radius:100px;cursor:pointer;}
+  .screen{display:none;padding:20px;max-width:600px;margin:0 auto;padding-bottom:90px;}
+  .screen.active{display:block;}
+  .setup-card{background:var(--white);border-radius:var(--r);padding:28px 24px;border:1px solid var(--border);margin-top:24px;}
+  .setup-icon{font-size:36px;margin-bottom:16px;}
+  .setup-card h2{font-size:20px;font-weight:600;margin-bottom:8px;}
+  .setup-card p{font-size:14px;color:var(--mid);line-height:1.6;margin-bottom:20px;}
+  .info-box{background:var(--bl);border:1px solid var(--bb);border-radius:var(--rs);padding:12px 14px;font-size:13px;color:var(--blue);margin-bottom:20px;line-height:1.5;}
+  .card{background:var(--white);border-radius:var(--r);padding:20px;border:1px solid var(--border);margin-bottom:12px;}
+  .card-label{font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--mid);margin-bottom:14px;}
+  .upload-zone{border:2px dashed var(--border);border-radius:var(--rs);padding:24px 20px;text-align:center;cursor:pointer;background:var(--cream);transition:all 0.2s;}
+  .upload-zone.loaded{border-style:solid;border-color:var(--green);background:var(--gl);}
+  .upload-zone p{font-size:15px;color:var(--ink);margin-bottom:4px;font-weight:500;}
+  .upload-zone small{font-size:13px;color:var(--mid);}
+  .or-divider{text-align:center;font-size:12px;color:var(--mid);margin:12px 0;letter-spacing:1px;}
+  .dropbox-row{display:flex;gap:8px;align-items:center;}
+  .dropbox-row input{flex:1;}
+  .fetch-btn{padding:12px 16px;background:var(--ink);color:var(--cream);border:none;border-radius:var(--rs);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;}
+  .fetch-btn:active{opacity:0.8;}
+  label{display:block;font-size:12px;font-weight:500;color:var(--mid);margin-bottom:5px;}
+  input[type="text"],input[type="number"],input[type="email"],input[type="password"],input[type="url"],textarea{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--rs);font-size:15px;color:var(--ink);background:var(--white);outline:none;appearance:none;-webkit-appearance:none;font-family:inherit;transition:border-color 0.2s;}
+  input:focus,textarea:focus{border-color:var(--ink);}
+  .field{margin-bottom:14px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .btn{width:100%;padding:15px;border:none;border-radius:var(--rs);font-size:16px;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:inherit;}
+  .btn:active{transform:scale(0.98);}
+  .btn:disabled{opacity:0.35;cursor:not-allowed;transform:none;}
+  .btn-dark{background:var(--ink);color:var(--cream);}
+  .btn-green{background:var(--green);color:white;}
+  .btn-outline{background:transparent;color:var(--ink);border:1.5px solid var(--border);}
+  .btn-sm{padding:11px;font-size:14px;font-weight:500;}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .status{padding:12px 14px;border-radius:var(--rs);font-size:14px;margin-top:12px;display:none;line-height:1.4;}
+  .status.show{display:block;}
+  .status.processing{background:var(--bl);color:var(--blue);border:1px solid var(--bb);}
+  .status.success{background:var(--gl);color:var(--green);border:1px solid var(--gb);}
+  .status.error{background:var(--rl);color:var(--red);border:1px solid #f5c0c0;}
+  .log{font-family:'Courier New',monospace;font-size:12px;background:#1A1714;color:#A8D8B8;border-radius:var(--rs);padding:12px;max-height:100px;overflow-y:auto;margin-top:10px;display:none;line-height:1.6;}
+  .log.show{display:block;}
+  .rates-bar{background:var(--gl);border:1px solid var(--gb);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--green);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .pill{padding:5px 12px;background:var(--cream);border:1px solid var(--border);border-radius:100px;font-size:12px;color:var(--mid);}
+  .pill strong{color:var(--ink);}
+  .table-wrap{overflow-x:auto;margin-bottom:4px;-webkit-overflow-scrolling:touch;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{padding:8px 10px;text-align:left;font-size:10px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--mid);border-bottom:1px solid var(--border);white-space:nowrap;}
+  td{padding:9px 10px;border-bottom:1px solid var(--cream);color:var(--ink);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;}
+  .price-cell{color:var(--green);font-weight:600;}
+  .notice{background:var(--bl);border:1px solid var(--bb);border-radius:var(--rs);padding:11px 13px;font-size:13px;color:var(--blue);margin-bottom:14px;line-height:1.5;}
+  .history-item{background:var(--white);border-radius:var(--rs);padding:14px 16px;border:1px solid var(--border);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+  .history-item h4{font-size:14px;font-weight:600;margin-bottom:2px;}
+  .history-item p{font-size:12px;color:var(--mid);}
+  .icon-btn{background:var(--cream);border:1px solid var(--border);border-radius:var(--rs);width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;}
+  .icon-btn:active{background:var(--border);}
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10;}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;cursor:pointer;border:none;background:transparent;font-family:inherit;}
+  .nav-icon{font-size:22px;margin-bottom:3px;}
+  .nav-label{font-size:10px;color:var(--mid);letter-spacing:0.3px;}
+  .nav-item.active .nav-label{color:var(--ink);font-weight:600;}
+  .empty{text-align:center;padding:40px 20px;color:var(--mid);}
+  .empty-icon{font-size:40px;margin-bottom:12px;}
+  .empty h3{font-size:16px;font-weight:600;color:var(--ink);margin-bottom:6px;}
+  .empty p{font-size:14px;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="brand">Cosmetic Plus Wholesale Ltd</div>
+      <div class="app-title">Offer Generator</div>
+    </div>
+    <button class="key-btn" onclick="showScreen('api')">⚙ API Key</button>
+  </div>
+</div>
+
+<!-- API KEY -->
+<div class="screen active" id="screen-api">
+  <div class="setup-card">
+    <div class="setup-icon">🔑</div>
+    <h2>Connect to AI</h2>
+    <p>Enter your Anthropic API key once. Saved permanently on this device.</p>
+    <div class="info-box">Get your key at <strong>console.anthropic.com</strong> → API Keys → Create Key. Starts with <strong>sk-ant-</strong></div>
+    <div class="field">
+      <label>Anthropic API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off">
+    </div>
+    <button class="btn btn-dark" onclick="saveApiKey()">Save & continue</button>
+    <div class="status" id="keyStatus"></div>
+  </div>
+</div>
+
+<!-- GENERATE -->
+<div class="screen" id="screen-generate">
+  <div class="card">
+    <div class="card-label">01 — Supplier file</div>
+    <div class="field">
+      <label>Paste Dropbox link</label>
+      <div class="dropbox-row">
+        <input type="url" id="dropboxLink" placeholder="https://www.dropbox.com/s/...">
+        <button class="fetch-btn" onclick="fetchDropbox()">Fetch</button>
+      </div>
+    </div>
+    <div class="or-divider">— or upload directly —</div>
+    <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileIn').click()">
+      <p id="dropLabel">Tap to upload supplier file</p>
+      <small id="dropSub">Excel or CSV — any format</small>
+    </div>
+    <input type="file" id="fileIn" accept=".xlsx,.xls,.csv" style="display:none">
+    <div class="status" id="fetchStatus"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">02 — Settings</div>
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div class="field" style="margin-bottom:0">
+        <label>Your margin %</label>
+        <input type="number" id="margin" value="30" min="0" max="500">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>Offer valid (days)</label>
+        <input type="number" id="validity" value="30">
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label>Your name</label>
+      <input type="text" id="senderName" value="Alex">
+    </div>
+    <div style="margin-top:12px;">
+      <div class="field" style="margin-bottom:0;"><label>Supplier currency (what currency are their prices in?)</label><select id="sourceCurrencySelect" style="width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--rs);font-size:15px;color:var(--ink);background:var(--white);font-family:inherit;"><option value="USD">$ USD — US Dollar</option><option value="EUR">€ EUR — Euro</option><option value="GBP">£ GBP — British Pound</option><option value="ZAR">R ZAR — South African Rand</option><option value="AUD">A$ AUD — Australian Dollar</option><option value="CAD">C$ CAD — Canadian Dollar</option><option value="CHF">CHF — Swiss Franc</option></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">03 — Generate</div>
+    <button class="btn btn-dark" id="genBtn" onclick="generate()" disabled>Generate offer</button>
+    <div class="status" id="genStatus"></div>
+    <div class="log" id="genLog"></div>
+  </div>
+</div>
+
+<!-- PREVIEW -->
+<div class="screen" id="screen-preview">
+  <div class="card">
+    <div class="card-label">Live exchange rates</div>
+    <div class="rates-bar" id="ratesBar">Fetching rates...</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Offer preview</div>
+    <div class="pills" id="pills"></div>
+    <div class="table-wrap"><table id="previewTbl"></table></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Send via email</div>
+    <div class="notice">Clicking "Send offer" downloads the Excel and opens your email app. Attach the file and send.</div>
+    <div class="field"><label>To</label><input type="email" id="toEmail" placeholder="buyer@customer.com"></div>
+    <div class="field"><label>Subject</label><input type="text" id="emailSubject"></div>
+    <div class="field"><label>Message</label><textarea id="emailBody" rows="9"></textarea></div>
+    <div class="btn-row">
+      <button class="btn btn-outline btn-sm" onclick="downloadOnly()">⬇ Download Excel</button>
+      <button class="btn btn-green btn-sm" onclick="sendOffer()">✉ Send offer</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="screen" id="screen-history">
+  <div id="historyList"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-item active" id="nav-generate" onclick="switchTab('generate')"><div class="nav-icon">⚡</div><div class="nav-label">Generate</div></button>
+  <button class="nav-item" id="nav-preview" onclick="switchTab('preview')"><div class="nav-icon">👁</div><div class="nav-label">Preview</div></button>
+  <button class="nav-item" id="nav-history" onclick="switchTab('history')"><div class="nav-icon">📋</div><div class="nav-label">History</div></button>
+</div>
+
+<script>
+function save(k,v){try{localStorage.setItem(k,v)}catch(e){}const d=new Date();d.setTime(d.getTime()+365*24*60*60*1000);document.cookie=k+'='+encodeURIComponent(v)+';expires='+d.toUTCString()+';path=/;SameSite=Lax';}
+function load(k){try{const v=localStorage.getItem(k);if(v)return v;}catch(e){}const m=document.cookie.match(new RegExp('(^| )'+k+'=([^;]+)'));return m?decodeURIComponent(m[2]):null;}
+
+let rawData=null,parsedRows=null,offerFileName='',history=[];
+let sourceCurrency='USD';
+let rates={GBP:0.79,EUR:0.92,USD:1};
+
+try{history=JSON.parse(load('cpw_history')||'[]');}catch(e){}
+
+window.addEventListener('load',()=>{
+  if(load('cpw_api_key')){switchTab('generate');}else{showScreen('api');}
+  renderHistory();
+  fetchRates();
+});
+
+function showScreen(n){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+n).classList.add('active');}
+function switchTab(t){document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById('nav-'+t).classList.add('active');showScreen(t);if(t==='history')renderHistory();}
+
+function saveApiKey(){
+  const k=document.getElementById('apiKeyInput').value.trim();
+  if(!k.startsWith('sk-ant-')){setStatus('keyStatus','error','Key should start with sk-ant-');return;}
+  save('cpw_api_key',k);
+  setStatus('keyStatus','success','Saved permanently on this device');
+  setTimeout(()=>switchTab('generate'),800);
+}
+
+async function fetchRates(){
+  try{
+    const res=await fetch('https://open.er-api.com/v6/latest/USD');
+    const data=await res.json();
+    if(data.result==='success'){
+      rates={USD:1,GBP:data.rates.GBP,EUR:data.rates.EUR};
+    }
+  }catch(e){rates={USD:1,GBP:0.79,EUR:0.92};}
+  const el=document.getElementById('ratesBar');
+  if(el)el.innerHTML=`<span><strong>Today's rates</strong></span><span>£1 = $${(1/rates.GBP).toFixed(4)} / €${(rates.EUR/rates.GBP).toFixed(4)}</span><span>€1 = $${(1/rates.EUR).toFixed(4)} / £${(rates.GBP/rates.EUR).toFixed(4)}</span>`;
+}
+
+function toUSD(cost){return cost/(rates[sourceCurrency]||1);}
+function toCurrency(costUSD,cur){return costUSD*rates[cur];}
+
+async function fetchDropbox(){
+  let url=document.getElementById('dropboxLink').value.trim();
+  if(!url){setStatus('fetchStatus','error','Paste a Dropbox link first');return;}
+  url=url.replace('www.dropbox.com','dl.dropboxusercontent.com');
+  if(url.includes('?dl=0'))url=url.replace('?dl=0','?dl=1');
+  else if(!url.includes('dl=1'))url+=(url.includes('?')?'&':'?')+'dl=1';
+  setStatus('fetchStatus','processing','Fetching from Dropbox...');
+  try{
+    const res=await fetch(url);
+    if(!res.ok)throw new Error('Could not fetch — make sure link is set to "Anyone with the link"');
+    processBuffer(await res.arrayBuffer(),'Dropbox file');
+    setStatus('fetchStatus','success','✓ File loaded from Dropbox');
+  }catch(err){setStatus('fetchStatus','error','Error: '+err.message);}
+}
+
+document.getElementById('fileIn').addEventListener('change',e=>{
+  if(!e.target.files[0])return;
+  const r=new FileReader();
+  r.onload=ev=>processBuffer(ev.target.result,e.target.files[0].name);
+  r.readAsArrayBuffer(e.target.files[0]);
+});
+
+function processBuffer(buf,name){
+  try{
+    const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    rawData=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    document.getElementById('dropLabel').textContent=name;
+    document.getElementById('dropSub').textContent=rawData.length+' rows detected';
+    document.getElementById('dropZone').classList.add('loaded');
+    document.getElementById('genBtn').disabled=false;
+    addLog('genLog','Loaded: '+rawData.length+' rows','ok');
+  }catch(err){setStatus('fetchStatus','error','Could not read file');}
+}
+
+async function generate(){
+  if(!rawData)return;
+  const apiKey=load('cpw_api_key');
+  if(!apiKey){setStatus('genStatus','error','No API key — tap ⚙ to add one');return;}
+  const margin=parseFloat(document.getElementById('margin').value)||30;
+  const senderName=document.getElementById('senderName').value||'Alex';
+  const validity=document.getElementById('validity').value||'30';
+
+  setStatus('genStatus','processing','AI is reading your supplier file...');
+  document.getElementById('genBtn').disabled=true;
+  await fetchRates();
+
+  const sample=rawData.slice(0,8).map(r=>r.slice(0,15).join(' | ')).join('\n');
+  const prompt=`Analyze this supplier spreadsheet (columns separated by |):
+
+${sample}
+
+Total rows: ${rawData.length}
+
+Find 0-based column indices for:
+- barcode: EAN, UPC, SKU, product code, item code, barcode
+- description: product name, description, title
+- qty: quantity, stock, units, QTY, available
+- cost_price: price, cost, unit price, wholesale, buy price (supplier price — must be hidden)
+- lead_time: lead time, delivery days/weeks (null if not found)
+- moq: minimum order quantity (null if not found)
+
+Also detect:
+- header_row: row index (0-based) containing column headers
+- source_currency: currency of the prices — look for symbols $, £, €, R or words like USD, GBP, EUR, ZAR in headers or price cells. Default to "USD" if unsure.
+
+Respond ONLY with JSON:
+{"header_row":0,"barcode":0,"description":1,"qty":2,"cost_price":3,"lead_time":null,"moq":null,"source_currency":"USD"}`;
+
+  try{
+    addLog('genLog','Sending to AI...','info');
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:300,messages:[{role:'user',content:prompt}]})
+    });
+    if(!res.ok){const e=await res.json();throw new Error(e.error?.message||'API error '+res.status);}
+    const aiData=await res.json();
+    const match=aiData.content[0].text.match(/\{[\s\S]*?\}/);
+    if(!match)throw new Error('Could not parse AI response');
+    const map=JSON.parse(match[0]);
+
+    sourceCurrency=document.getElementById('sourceCurrencySelect').value||map.source_currency||'USD';
+    addLog('genLog','Source currency: '+sourceCurrency,'ok');
+    addLog('genLog','Cols: barcode='+map.barcode+' desc='+map.description+' price='+map.cost_price,'ok');
+    setStatus('genStatus','processing','Applying '+margin+'% margin and converting currencies...');
+
+    const dataRows=rawData.slice((map.header_row||0)+1);
+    parsedRows=[];
+    const mult=1+(margin/100);
+
+    for(const row of dataRows){
+      const barcode=map.barcode!==null?String(row[map.barcode]||'').trim():'';
+      const desc=map.description!==null?String(row[map.description]||'').trim():'';
+      const qty=map.qty!==null?row[map.qty]:'';
+      const costRaw=map.cost_price!==null?row[map.cost_price]:null;
+      const leadTime=map.lead_time!==null?row[map.lead_time]:'';
+      const moq=map.moq!==null?row[map.moq]:'';
+      if(!barcode&&!desc)continue;
+      const cost=parseFloat(String(costRaw).replace(/[^0-9.]/g,''));
+      let gbp='',eur='',usd='';
+      if(!isNaN(cost)&&cost>0){
+        const costUSD=toUSD(cost);
+        gbp=(toCurrency(costUSD,'GBP')*mult).toFixed(2);
+        eur=(toCurrency(costUSD,'EUR')*mult).toFixed(2);
+        usd=(toCurrency(costUSD,'USD')*mult).toFixed(2);
+      }
+      parsedRows.push({barcode,desc,qty,gbp,eur,usd,leadTime,moq});
+    }
+
+    const today=new Date().toISOString().split('T')[0];
+    offerFileName='CPW_Offer_'+today+'.xlsx';
+    addLog('genLog',parsedRows.length+' products · '+margin+'% margin · GBP/EUR/USD ✓','ok');
+    setStatus('genStatus','success','✓ '+parsedRows.length+' products — offer ready in 3 currencies');
+
+    const offer={id:Date.now(),date:today,filename:offerFileName,count:parsedRows.length,margin,sourceCurrency};
+    history.unshift(offer);if(history.length>20)history=history.slice(0,20);
+    save('cpw_history',JSON.stringify(history));
+
+    const priced=parsedRows.filter(r=>r.gbp).length;
+    document.getElementById('emailSubject').value='Cosmetic Plus Wholesale Ltd — Product Offer '+today;
+    document.getElementById('emailBody').value=`Dear [Name],\n\nPlease find attached our current product offer from Cosmetic Plus Wholesale Ltd.\n\nThis offer includes ${parsedRows.length} product lines (${priced} with pricing) with prices shown in GBP, EUR and USD — all converted at today's live exchange rates.\n\nOffer terms:\n- Prices exclude VAT\n- Offer valid for ${validity} days from the date of this email\n- All orders subject to stock availability at time of confirmation\n- Minimum order quantities apply where stated\n\nWe would be delighted to discuss any specific requirements or volume pricing.\n\nKind regards,\n${senderName}\nCosmetic Plus Wholesale Ltd`;
+
+    renderPreview();
+    switchTab('preview');
+
+  }catch(err){
+    setStatus('genStatus','error','Error: '+err.message);
+    addLog('genLog',err.message,'warn');
+  }
+  document.getElementById('genBtn').disabled=false;
+}
+
+function renderPreview(){
+  if(!parsedRows)return;
+  const priced=parsedRows.filter(r=>r.gbp).length;
+  const hasLT=parsedRows.some(r=>r.leadTime!==''&&r.leadTime!=null);
+  const hasMoq=parsedRows.some(r=>r.moq!==''&&r.moq!=null);
+
+  document.getElementById('pills').innerHTML=[
+    '<strong>'+parsedRows.length+'</strong> products',
+    '<strong>'+priced+'</strong> priced',
+    'From <strong>'+sourceCurrency+'</strong>',
+    '<strong>GBP · EUR · USD</strong>'
+  ].map(t=>'<span class="pill">'+t+'</span>').join('');
+
+  const headers=['Barcode','Description','Qty','£ GBP','€ EUR','$ USD'];
+  if(hasLT)headers.push('Lead');
+  if(hasMoq)headers.push('MOQ');
+
+  const tbl=document.getElementById('previewTbl');
+  tbl.innerHTML='<thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead>';
+  tbl.innerHTML+='<tbody>'+parsedRows.slice(0,50).map(r=>{
+    const cells=[r.barcode,r.desc,r.qty,r.gbp||'—',r.eur||'—',r.usd||'—'];
+    if(hasLT)cells.push(r.leadTime||'—');
+    if(hasMoq)cells.push(r.moq||'—');
+    return'<tr>'+cells.map((c,i)=>'<td'+(i>=3&&i<=5&&c!=='—'?' class="price-cell"':'')+'>'+c+'</td>').join('')+'</tr>';
+  }).join('')+'</tbody>';
+  if(parsedRows.length>50)tbl.innerHTML+='<caption style="caption-side:bottom;padding:8px;font-size:12px;color:var(--mid);text-align:left;">Showing 50 of '+parsedRows.length+' — full list in downloaded file</caption>';
+}
+
+function buildXLSX(){
+  const hasLT=parsedRows.some(r=>r.leadTime!==''&&r.leadTime!=null);
+  const hasMoq=parsedRows.some(r=>r.moq!==''&&r.moq!=null);
+  const today=new Date().toISOString().split('T')[0];
+
+  const headers=['Barcode','Description','Qty','Price GBP (£)','Price EUR (€)','Price USD ($)'];
+  if(hasLT)headers.push('Lead Time');
+  if(hasMoq)headers.push('MOQ');
+
+  // Rate info row
+  const rateInfo=['Exchange rates: '+today,'1 USD = £'+rates.GBP.toFixed(4),'1 USD = €'+rates.EUR.toFixed(4),'Source currency: '+sourceCurrency,'','',''];
+
+  const wsData=[
+    rateInfo,
+    [],
+    headers,
+    ...parsedRows.map(r=>{
+      const row=[r.barcode,r.desc,r.qty,r.gbp?parseFloat(r.gbp):'',r.eur?parseFloat(r.eur):'',r.usd?parseFloat(r.usd):''];
+      if(hasLT)row.push(r.leadTime||'');
+      if(hasMoq)row.push(r.moq||'');
+      return row;
+    })
+  ];
+
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[{wch:18},{wch:40},{wch:8},{wch:14},{wch:14},{wch:14},{wch:12},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,ws,'Offer');
+  XLSX.writeFile(wb,offerFileName);
+}
+
+function downloadOnly(){if(parsedRows)buildXLSX();}
+function sendOffer(){
+  if(!parsedRows)return;
+  buildXLSX();
+  const to=encodeURIComponent(document.getElementById('toEmail').value||'');
+  const subject=encodeURIComponent(document.getElementById('emailSubject').value||'');
+  const body=encodeURIComponent(document.getElementById('emailBody').value||'');
+  window.location.href='mailto:'+to+'?subject='+subject+'&body='+body;
+}
+
+function renderHistory(){
+  const list=document.getElementById('historyList');
+  if(!history.length){list.innerHTML='<div class="empty"><div class="empty-icon">📋</div><h3>No offers yet</h3><p>Generate your first offer and it will appear here.</p></div>';return;}
+  list.innerHTML=history.map(o=>`<div class="history-item"><div><h4>${o.filename}</h4><p>${o.count} products · ${o.margin}% margin · from ${o.sourceCurrency||'?'} · ${o.date}</p></div><div class="history-actions"><div class="icon-btn" onclick="deleteOffer(${o.id})">✕</div></div></div>`).join('');
+}
+function deleteOffer(id){history=history.filter(o=>o.id!==id);save('cpw_history',JSON.stringify(history));renderHistory();}
+function setStatus(id,type,msg){const el=document.getElementById(id);el.className='status show '+type;el.textContent=msg;}
+function addLog(id,msg,type){const el=document.getElementById(id);el.classList.add('show');const c={ok:'#A8D8B8',info:'#A8C8F8',warn:'#F8D8A8'};el.innerHTML+='<div style="color:'+(c[type]||'#ccc')+'">&gt; '+msg+'</div>';el.scrollTop=el.scrollHeight;}
+</script>
+</body>
+</html>
